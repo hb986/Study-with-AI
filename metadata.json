@@ -1,0 +1,6 @@
+{
+  "name": "TaskLock",
+  "description": "تطبيق الالتزام بالمهام والقفل الذكي وإثبات الإنجاز بالذكاء الاصطناعي — لا تقل إنك أنجزت، أثبت إنجازك.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

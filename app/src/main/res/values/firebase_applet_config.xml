@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-tasklock-84ee9edb-041c-4a52-a2d8-6b9b9483c408</string>
+    <string name="recaptcha_site_key" translatable="false">6LfhEU8uAAAAAKiLRn0UFEEUN6kijTN-rxo4NiTI</string>
+</resources>

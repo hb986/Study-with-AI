@@ -1,0 +1,137 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student account profile, XP, level, streak, and TaskLock preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID." },
+        "displayName": { "type": "string", "description": "Student display name." },
+        "email": { "type": "string", "description": "Optional Google account email." },
+        "xp": { "type": "integer", "description": "Total experience points earned." },
+        "level": { "type": "integer", "description": "Current student level." },
+        "streakDays": { "type": "integer", "description": "Consecutive commitment days." },
+        "lastCompletedDate": { "type": "string", "description": "ISO date YYYY-MM-DD of last completed task." },
+        "totalFocusMinutes": { "type": "integer", "description": "Cumulative verified focus minutes." },
+        "tasksCompletedCount": { "type": "integer", "description": "Total tasks completed." },
+        "dailyDistractingLimitMinutes": { "type": "integer", "description": "Daily budget for distracting apps." },
+        "themeMode": { "type": "string", "enum": ["DARK", "LIGHT", "SYSTEM"] },
+        "strictLockEnabled": { "type": "boolean", "description": "Whether Strict Lock Mode is enabled." },
+        "emergencyPinHash": { "type": "string", "description": "Optional SHA-256 hash of emergency exit PIN." },
+        "onboardingComplete": { "type": "boolean", "description": "Whether initial onboarding/setup is completed." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "xp", "level", "streakDays", "totalFocusMinutes", "tasksCompletedCount", "dailyDistractingLimitMinutes", "themeMode", "strictLockEnabled", "onboardingComplete", "createdAt", "updatedAt"]
+    },
+    "TaskRecord": {
+      "title": "TaskRecord",
+      "description": "A study or personal task locked behind AI proof verification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "subject": { "type": "string" },
+        "category": { "type": "string", "enum": ["STUDY", "PERSONAL"] },
+        "requiredCount": { "type": "integer" },
+        "pageStart": { "type": "integer" },
+        "pageEnd": { "type": "integer" },
+        "requiredContent": { "type": "string" },
+        "dueDateMillis": { "type": "integer" },
+        "expectedMinutes": { "type": "integer" },
+        "proofType": { "type": "string", "enum": ["PAGES_SOLVED", "STUDY_SUMMARY_QUIZ", "EXAM_SOLVED", "VOCAB_SHEET", "READING_NOTES", "ACTIVITY_PHOTO"] },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "status": { "type": "string", "enum": ["PENDING", "IN_FOCUS", "VERIFYING", "NEEDS_RETAKE", "COMPLETED"] },
+        "completedUnits": { "type": "integer" },
+        "elapsedSeconds": { "type": "integer" },
+        "xpReward": { "type": "integer" },
+        "subtasks": { "type": "array", "description": "Bounded list of subtask strings encoded as 0|label or 1|label." },
+        "pageStatuses": { "type": "array", "description": "Bounded list of page status tokens." },
+        "lastVerdict": { "type": "string", "enum": ["ACCEPTED", "REJECTED", "NEEDS_REVIEW", "NEEDS_RETAKE"] },
+        "lastAiSummary": { "type": "string" },
+        "startedAtMillis": { "type": "integer" },
+        "completedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "description", "subject", "category", "requiredCount", "pageStart", "pageEnd", "requiredContent", "dueDateMillis", "expectedMinutes", "proofType", "priority", "status", "completedUnits", "elapsedSeconds", "xpReward", "subtasks", "pageStatuses", "startedAtMillis", "completedAtMillis", "createdAt", "updatedAt"]
+    },
+    "AppRule": {
+      "title": "AppRule",
+      "description": "Allowlist or Blocklist rule for an installed or well-known Android app.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "packageName": { "type": "string" },
+        "appLabel": { "type": "string" },
+        "category": { "type": "string", "enum": ["SOCIAL", "VIDEO", "GAMES", "EDUCATION", "ESSENTIAL", "OTHER"] },
+        "policy": { "type": "string", "enum": ["BLOCKED", "ALLOWED"] },
+        "dailyLimitMinutes": { "type": "integer" },
+        "lockedEssential": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "packageName", "appLabel", "category", "policy", "dailyLimitMinutes", "lockedEssential", "createdAt", "updatedAt"]
+    },
+    "VerificationRecord": {
+      "title": "VerificationRecord",
+      "description": "AI proof verification report generated by Gemini.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "taskId": { "type": "string" },
+        "taskTitle": { "type": "string" },
+        "verdict": { "type": "string", "enum": ["ACCEPTED", "REJECTED", "NEEDS_REVIEW", "NEEDS_RETAKE"] },
+        "summary": { "type": "string" },
+        "rejectionReasons": { "type": "array" },
+        "acceptedPages": { "type": "array" },
+        "missingPages": { "type": "array" },
+        "retakePages": { "type": "array" },
+        "duplicateNotes": { "type": "array" },
+        "evidenceCount": { "type": "integer" },
+        "xpAwarded": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "taskId", "taskTitle", "verdict", "summary", "rejectionReasons", "acceptedPages", "missingPages", "retakePages", "duplicateNotes", "evidenceCount", "xpAwarded", "createdAt"]
+    },
+    "FocusSessionRecord": {
+      "title": "FocusSessionRecord",
+      "description": "Completed or emergency-exited focus session log for statistics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "taskId": { "type": "string" },
+        "taskTitle": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "focusDate": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "emergencyExit": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "taskId", "taskTitle", "durationSeconds", "focusDate", "completed", "emergencyExit", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Authenticated user profile, rewards stats, and preferences."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "TaskRecord" },
+      "description": "Tasks owned by the student."
+    },
+    "/users/{userId}/app_rules/{packageRuleId}": {
+      "schema": { "$ref": "AppRule" },
+      "description": "Per-user allowlist and blocklist application rules."
+    },
+    "/users/{userId}/verifications/{verificationId}": {
+      "schema": { "$ref": "VerificationRecord" },
+      "description": "Immutable AI proof verification reports."
+    },
+    "/users/{userId}/focus_sessions/{sessionId}": {
+      "schema": { "$ref": "FocusSessionRecord" },
+      "description": "Immutable focus session logs for weekly and monthly stats."
+    }
+  }
+}

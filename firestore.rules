@@ -1,0 +1,196 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-\\.]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedStringList(value, maxLen) {
+      return value is list && value.size() <= maxLen && (value.size() == 0 || value[0] is string);
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+        data.level is int && data.level >= 1 && data.level <= 1000 &&
+        data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 36500 &&
+        (!('lastCompletedDate' in data) || (data.lastCompletedDate is string && data.lastCompletedDate.size() <= 20)) &&
+        data.totalFocusMinutes is int && data.totalFocusMinutes >= 0 && data.totalFocusMinutes <= 10000000 &&
+        data.tasksCompletedCount is int && data.tasksCompletedCount >= 0 && data.tasksCompletedCount <= 1000000 &&
+        data.dailyDistractingLimitMinutes is int && data.dailyDistractingLimitMinutes >= 0 && data.dailyDistractingLimitMinutes <= 720 &&
+        data.themeMode in ['DARK', 'LIGHT', 'SYSTEM'] &&
+        data.strictLockEnabled is bool &&
+        (!('emergencyPinHash' in data) || (data.emergencyPinHash is string && data.emergencyPinHash.size() <= 128)) &&
+        data.onboardingComplete is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTask(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() <= 1000 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+        data.category in ['STUDY', 'PERSONAL'] &&
+        data.requiredCount is int && data.requiredCount >= 1 && data.requiredCount <= 500 &&
+        data.pageStart is int && data.pageStart >= 0 && data.pageStart <= 5000 &&
+        data.pageEnd is int && data.pageEnd >= 0 && data.pageEnd <= 5000 &&
+        data.requiredContent is string && data.requiredContent.size() <= 1000 &&
+        data.dueDateMillis is int && data.dueDateMillis >= 0 &&
+        data.expectedMinutes is int && data.expectedMinutes >= 1 && data.expectedMinutes <= 720 &&
+        data.proofType in ['PAGES_SOLVED', 'STUDY_SUMMARY_QUIZ', 'EXAM_SOLVED', 'VOCAB_SHEET', 'READING_NOTES', 'ACTIVITY_PHOTO'] &&
+        data.priority in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+        data.status in ['PENDING', 'IN_FOCUS', 'VERIFYING', 'NEEDS_RETAKE', 'COMPLETED'] &&
+        data.completedUnits is int && data.completedUnits >= 0 && data.completedUnits <= 500 &&
+        data.elapsedSeconds is int && data.elapsedSeconds >= 0 && data.elapsedSeconds <= 864000 &&
+        data.xpReward is int && data.xpReward >= 0 && data.xpReward <= 2000 &&
+        isBoundedStringList(data.subtasks, 30) &&
+        isBoundedStringList(data.pageStatuses, 200) &&
+        (!('lastVerdict' in data) || data.lastVerdict in ['ACCEPTED', 'REJECTED', 'NEEDS_REVIEW', 'NEEDS_RETAKE']) &&
+        (!('lastAiSummary' in data) || (data.lastAiSummary is string && data.lastAiSummary.size() <= 2000)) &&
+        data.startedAtMillis is int && data.startedAtMillis >= 0 &&
+        data.completedAtMillis is int && data.completedAtMillis >= 0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppRule(data, userId) {
+      return data.userId == userId &&
+        data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 160 &&
+        data.appLabel is string && data.appLabel.size() >= 1 && data.appLabel.size() <= 80 &&
+        data.category in ['SOCIAL', 'VIDEO', 'GAMES', 'EDUCATION', 'ESSENTIAL', 'OTHER'] &&
+        data.policy in ['BLOCKED', 'ALLOWED'] &&
+        data.dailyLimitMinutes is int && data.dailyLimitMinutes >= 0 && data.dailyLimitMinutes <= 720 &&
+        data.lockedEssential is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVerification(data, userId) {
+      return data.userId == userId &&
+        data.taskId is string && data.taskId.size() >= 1 && data.taskId.size() <= 128 &&
+        data.taskTitle is string && data.taskTitle.size() >= 1 && data.taskTitle.size() <= 120 &&
+        data.verdict in ['ACCEPTED', 'REJECTED', 'NEEDS_REVIEW', 'NEEDS_RETAKE'] &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 2000 &&
+        isBoundedStringList(data.rejectionReasons, 20) &&
+        isBoundedStringList(data.acceptedPages, 200) &&
+        isBoundedStringList(data.missingPages, 200) &&
+        isBoundedStringList(data.retakePages, 200) &&
+        isBoundedStringList(data.duplicateNotes, 30) &&
+        data.evidenceCount is int && data.evidenceCount >= 0 && data.evidenceCount <= 100 &&
+        data.xpAwarded is int && data.xpAwarded >= 0 && data.xpAwarded <= 2000 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidFocusSession(data, userId) {
+      return data.userId == userId &&
+        data.taskId is string && data.taskId.size() >= 1 && data.taskId.size() <= 128 &&
+        data.taskTitle is string && data.taskTitle.size() >= 1 && data.taskTitle.size() <= 120 &&
+        data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+        data.focusDate is string && data.focusDate.size() >= 1 && data.focusDate.size() <= 20 &&
+        data.completed is bool &&
+        data.emergencyExit is bool &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // User profile document
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'xp', 'level', 'streakDays', 'totalFocusMinutes', 'tasksCompletedCount', 'dailyDistractingLimitMinutes', 'themeMode', 'strictLockEnabled', 'onboardingComplete', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'xp', 'level', 'streakDays', 'lastCompletedDate', 'totalFocusMinutes', 'tasksCompletedCount', 'dailyDistractingLimitMinutes', 'themeMode', 'strictLockEnabled', 'emergencyPinHash', 'onboardingComplete', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'xp', 'level', 'streakDays', 'lastCompletedDate', 'totalFocusMinutes', 'tasksCompletedCount', 'dailyDistractingLimitMinutes', 'themeMode', 'strictLockEnabled', 'emergencyPinHash', 'onboardingComplete', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // User tasks subcollection
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+          incoming().keys().hasAll(['userId', 'title', 'description', 'subject', 'category', 'requiredCount', 'pageStart', 'pageEnd', 'requiredContent', 'dueDateMillis', 'expectedMinutes', 'proofType', 'priority', 'status', 'completedUnits', 'elapsedSeconds', 'xpReward', 'subtasks', 'pageStatuses', 'startedAtMillis', 'completedAtMillis', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'description', 'subject', 'category', 'requiredCount', 'pageStart', 'pageEnd', 'requiredContent', 'dueDateMillis', 'expectedMinutes', 'proofType', 'priority', 'status', 'completedUnits', 'elapsedSeconds', 'xpReward', 'subtasks', 'pageStatuses', 'lastVerdict', 'lastAiSummary', 'startedAtMillis', 'completedAtMillis', 'createdAt', 'updatedAt']) &&
+          isValidTask(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+          isValidTask(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'subject', 'category', 'requiredCount', 'pageStart', 'pageEnd', 'requiredContent', 'dueDateMillis', 'expectedMinutes', 'proofType', 'priority', 'status', 'completedUnits', 'elapsedSeconds', 'xpReward', 'subtasks', 'pageStatuses', 'lastVerdict', 'lastAiSummary', 'startedAtMillis', 'completedAtMillis', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      // Per-user app blocking / whitelist rules
+      match /app_rules/{packageRuleId} {
+        allow get: if isOwner(userId) && isValidId(packageRuleId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(packageRuleId) &&
+          incoming().keys().hasAll(['userId', 'packageName', 'appLabel', 'category', 'policy', 'dailyLimitMinutes', 'lockedEssential', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'packageName', 'appLabel', 'category', 'policy', 'dailyLimitMinutes', 'lockedEssential', 'createdAt', 'updatedAt']) &&
+          isValidAppRule(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(packageRuleId) &&
+          isValidAppRule(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().packageName == existing().packageName &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['appLabel', 'category', 'policy', 'dailyLimitMinutes', 'lockedEssential', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(packageRuleId);
+      }
+
+      // Immutable AI verification history
+      match /verifications/{verificationId} {
+        allow get: if isOwner(userId) && isValidId(verificationId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(verificationId) &&
+          incoming().keys().hasAll(['userId', 'taskId', 'taskTitle', 'verdict', 'summary', 'rejectionReasons', 'acceptedPages', 'missingPages', 'retakePages', 'duplicateNotes', 'evidenceCount', 'xpAwarded', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'taskId', 'taskTitle', 'verdict', 'summary', 'rejectionReasons', 'acceptedPages', 'missingPages', 'retakePages', 'duplicateNotes', 'evidenceCount', 'xpAwarded', 'createdAt']) &&
+          isValidVerification(incoming(), userId);
+        allow update, delete: if false;
+      }
+
+      // Immutable focus session logs
+      match /focus_sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(sessionId) &&
+          incoming().keys().hasAll(['userId', 'taskId', 'taskTitle', 'durationSeconds', 'focusDate', 'completed', 'emergencyExit', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'taskId', 'taskTitle', 'durationSeconds', 'focusDate', 'completed', 'emergencyExit', 'createdAt']) &&
+          isValidFocusSession(incoming(), userId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}
